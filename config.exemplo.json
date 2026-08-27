@@ -1,0 +1,10 @@
+{
+  "nomeLoja": "MEGA PIZZA",
+  "supabaseUrl": "https://SEU-PROJETO.supabase.co",
+  "serviceRoleKey": "COLE-AQUI-A-CHAVE-SERVICE-ROLE",
+  "impressoraCaixa": "tcp://192.168.0.100:9100",
+  "imprimirQuando": "novo",
+  "intervaloSegundos": 5,
+  "colunas": 42,
+  "fusoHorario": "America/Sao_Paulo"
+}

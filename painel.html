@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Painel de pedidos — Mega Pizza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0b; --bg-soft:#111214; --card:#18191c;
+  --card-border:rgba(255,255,255,.07); --red:#c81d25; --red-bright:#e8433c;
+  --gold:#e3b34e; --green:#25d366; --green-dark:#1aa851;
+  --text:#f4f0ea; --text-dim:#a8a49e; --text-faint:#726e69;
+  --radius:16px; --font-display:"Fraunces",serif; --font-body:"Manrope",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);-webkit-font-smoothing:antialiased;}
+.hidden{display:none !important;}
+button{font-family:inherit;cursor:pointer;}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+/* ---------- login ---------- */
+.login{min-height:100dvh;display:grid;place-items:center;padding:24px;}
+.login .box{width:100%;max-width:340px;text-align:center;}
+.login h1{font-family:var(--font-display);font-size:26px;font-weight:700;margin-bottom:4px;}
+.login h1 span{color:var(--red-bright);}
+.login p{color:var(--text-faint);font-size:13px;margin-bottom:22px;}
+.login input{width:100%;background:var(--bg-soft);border:1px solid var(--card-border);border-radius:10px;
+  padding:12px 14px;color:var(--text);font-size:14px;font-family:inherit;margin-bottom:10px;}
+.login .err{color:var(--red-bright);font-size:12.5px;min-height:18px;margin:2px 0 8px;}
+.btn{border:none;border-radius:11px;padding:12px 16px;font-weight:700;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:filter .15s,transform .1s;}
+.btn:active{transform:scale(.98);}
+.btn:hover{filter:brightness(1.1);}
+.btn[disabled]{opacity:.5;cursor:default;}
+.btn-primary{background:var(--red);color:#fff;}
+.btn-green{background:var(--green-dark);color:#fff;}
+.btn-ghost{background:transparent;border:1px solid var(--card-border);color:var(--text-dim);}
+.btn-block{width:100%;}
+
+/* ---------- topo ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(10,10,11,.94);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--card-border);}
+.bar{display:flex;align-items:center;gap:14px;padding:12px 18px;flex-wrap:wrap;}
+.logo{font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:-.01em;}
+.logo span{color:var(--red-bright);}
+.live{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-faint);font-weight:600;}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--green);display:block;
+  animation:pulse 2s infinite;}
+.live.off i{background:var(--text-faint);animation:none;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.stats{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap;}
+.stat b{display:block;font-family:var(--font-display);font-size:17px;line-height:1.1;}
+.stat span{font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.07em;font-weight:700;}
+.tools{display:flex;gap:8px;}
+.icon-btn{background:var(--bg-soft);border:1px solid var(--card-border);color:var(--text-dim);
+  border-radius:10px;padding:9px 11px;font-size:13px;font-weight:600;}
+.icon-btn.on{border-color:var(--green);color:var(--green);}
+
+/* ---------- colunas ---------- */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:16px 18px 60px;align-items:start;}
+.col{min-width:0;}
+.col-head{display:flex;align-items:center;gap:8px;padding:0 2px 10px;
+  font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--text-dim);}
+.col-head .count{background:var(--bg-soft);border:1px solid var(--card-border);border-radius:20px;
+  padding:1px 8px;font-size:11px;color:var(--text);}
+.col-head.novos{color:var(--red-bright);}
+.empty{border:1px dashed var(--card-border);border-radius:var(--radius);padding:22px 12px;
+  text-align:center;color:var(--text-faint);font-size:12.5px;}
+
+/* ---------- comanda ---------- */
+.pedido{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:14px;margin-bottom:12px;}
+.pedido.novo{border-color:var(--red-bright);box-shadow:0 0 0 3px rgba(232,67,60,.13);
+  animation:chega .45s ease-out;}
+@keyframes chega{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
+.p-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.p-num{font-family:var(--font-display);font-size:22px;font-weight:700;}
+.p-hora{font-size:11.5px;color:var(--text-faint);font-variant-numeric:tabular-nums;}
+.p-cliente{font-weight:700;font-size:14.5px;margin-top:6px;}
+.p-tel{font-size:12.5px;color:var(--text-dim);}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  border-radius:6px;padding:3px 7px;margin-top:8px;}
+.tag.entrega{background:rgba(227,179,78,.15);color:var(--gold);}
+.tag.retirada{background:rgba(37,211,102,.13);color:var(--green);}
+.tag.mesa{background:rgba(232,67,60,.15);color:var(--red-bright);}
+.p-end{font-size:12.5px;color:var(--text-dim);line-height:1.5;margin-top:8px;}
+.p-itens{border-top:1px solid var(--card-border);margin-top:11px;padding-top:10px;font-size:13.5px;line-height:1.6;}
+.p-itens .qtd{color:var(--gold);font-weight:700;}
+.p-itens .var{color:var(--text-faint);}
+.p-obs{margin-top:9px;background:rgba(232,67,60,.1);border-left:2px solid var(--red-bright);
+  padding:7px 9px;border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.45;}
+.p-pag{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;
+  border-top:1px solid var(--card-border);margin-top:11px;padding-top:10px;}
+.p-pag .forma{font-size:12.5px;color:var(--text-dim);}
+.p-pag .troco{font-size:11.5px;color:var(--gold);}
+.p-total{font-family:var(--font-display);font-size:19px;font-weight:700;color:var(--gold);}
+.p-acoes{display:flex;gap:8px;margin-top:12px;}
+.p-acoes .btn{flex:1;padding:11px 10px;font-size:13.5px;}
+.p-print{font-size:11px;color:var(--text-faint);margin-top:9px;display:flex;align-items:center;gap:6px;}
+.p-print button{background:none;border:none;color:var(--text-dim);text-decoration:underline;font-size:11px;padding:0;}
+
+/* ---------- mensagens ---------- */
+.msg-wrap{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;z-index:100;
+  align-items:center;justify-content:center;padding:16px;}
+.msg-wrap.open{display:flex;}
+.msg-box{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);
+  width:100%;max-width:460px;max-height:86dvh;display:flex;flex-direction:column;overflow:hidden;}
+.msg-top{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:14px 16px;border-bottom:1px solid var(--card-border);}
+.msg-top strong{font-family:var(--font-display);font-size:17px;}
+.msg-top button{background:none;border:none;color:var(--text-dim);font-size:18px;cursor:pointer;}
+.msg-lista{overflow-y:auto;padding:12px 16px;}
+.conversa{background:var(--bg-soft);border:1px solid var(--card-border);border-radius:12px;
+  padding:11px 12px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left;
+  font-family:inherit;color:var(--text);}
+.conversa:hover{border-color:var(--gold);}
+.conversa .l1{display:flex;justify-content:space-between;gap:8px;align-items:baseline;}
+.conversa .nome{font-weight:700;font-size:14px;}
+.conversa .qdo{font-size:11px;color:var(--text-faint);}
+.conversa .prev{font-size:12.5px;color:var(--text-dim);margin-top:3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.conversa .nl{background:var(--red-bright);color:#fff;border-radius:10px;padding:1px 7px;
+  font-size:11px;font-weight:800;margin-left:6px;}
+.thread{display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:12px 16px;flex:1;min-height:160px;}
+.bolha{max-width:80%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.45;word-break:break-word;}
+.bolha.loja{align-self:flex-end;background:var(--green-dark);color:#fff;border-bottom-right-radius:4px;}
+.bolha.cliente{align-self:flex-start;background:var(--bg-soft);border:1px solid var(--card-border);
+  border-bottom-left-radius:4px;}
+.bolha .qdo{display:block;font-size:10px;opacity:.7;margin-top:3px;}
+.msg-envio{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--card-border);}
+.msg-envio input{flex:1;background:var(--bg-soft);border:1px solid var(--card-border);border-radius:22px;
+  padding:11px 15px;color:var(--text);font-size:14px;font-family:inherit;}
+.msg-envio input:focus{outline:none;border-color:var(--gold);}
+.msg-envio button{background:var(--green-dark);border:none;color:#fff;border-radius:50%;
+  width:42px;height:42px;flex:none;cursor:pointer;font-size:17px;}
+.icon-btn .badge{background:var(--red-bright);color:#fff;border-radius:10px;padding:0 6px;
+  font-size:11px;font-weight:800;margin-left:5px;}
+
+@media (max-width:1000px){
+  .board{grid-template-columns:1fr;}
+  .chips{display:flex;gap:7px;padding:0 18px 12px;overflow-x:auto;}
+  .chip{border:1px solid var(--card-border);background:var(--bg-soft);color:var(--text-dim);
+    border-radius:20px;padding:8px 14px;font-size:12.5px;font-weight:700;white-space:nowrap;}
+  .chip.on{background:var(--red);border-color:var(--red);color:#fff;}
+  .col.off{display:none;}
+  .stats{width:100%;margin-left:0;justify-content:space-between;}
+}
+@media (min-width:1001px){ .chips{display:none;} }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="loginView">
+  <div class="box">
+    <h1>MEGA <span>PIZZA</span></h1>
+    <p>Painel de pedidos</p>
+    <input type="email" id="email" placeholder="e-mail" autocomplete="username">
+    <input type="password" id="senha" placeholder="senha" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button class="btn btn-primary btn-block" id="entrarBtn">Entrar</button>
+  </div>
+</div>
+
+<!-- PAINEL -->
+<div class="hidden" id="painelView">
+  <header>
+    <div class="bar">
+      <div class="logo">MEGA <span>PIZZA</span></div>
+      <div class="live" id="live"><i></i><span id="liveTxt">conectando</span></div>
+      <div class="stats">
+        <div class="stat"><b id="stPedidos">0</b><span>pedidos hoje</span></div>
+        <div class="stat"><b id="stFatura">R$ 0</b><span>faturamento</span></div>
+        <div class="stat"><b id="stTicket">R$ 0</b><span>ticket médio</span></div>
+        <div class="stat"><b id="stEntregas">0/0</b><span>entrega/retirada</span></div>
+      </div>
+      <div class="tools">
+        <button class="icon-btn" id="msgBtn" title="Mensagens dos clientes">💬 Mensagens<span class="badge hidden" id="msgBadge">0</span></button>
+        <button class="icon-btn on" id="somBtn" title="Som de pedido novo">🔔 Som</button>
+        <button class="icon-btn" id="sairBtn">Sair</button>
+      </div>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip on" data-col="pix">Aguardando Pix</button>
+      <button class="chip" data-col="novos">Novos</button>
+      <button class="chip" data-col="preparo">Em preparo</button>
+      <button class="chip" data-col="rua">Prontos e na rua</button>
+      <button class="chip" data-col="fim">Finalizados</button>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="col" data-col="pix">
+      <div class="col-head" style="color:var(--gold);">Aguardando Pix <span class="count" id="cPix">0</span></div>
+      <div id="colPix"></div>
+    </div>
+    <div class="col off" data-col="novos">
+      <div class="col-head novos">Novos <span class="count" id="cNovos">0</span></div>
+      <div id="colNovos"></div>
+    </div>
+    <div class="col off" data-col="preparo">
+      <div class="col-head">Em preparo <span class="count" id="cPreparo">0</span></div>
+      <div id="colPreparo"></div>
+    </div>
+    <div class="col off" data-col="rua">
+      <div class="col-head">Prontos e na rua <span class="count" id="cRua">0</span></div>
+      <div id="colRua"></div>
+    </div>
+    <div class="col off" data-col="fim">
+      <div class="col-head">Finalizados <span class="count" id="cFim">0</span></div>
+      <div id="colFim"></div>
+    </div>
+  </div>
+</div>
+
+<div class="msg-wrap" id="msgWrap">
+  <div class="msg-box">
+    <div class="msg-top">
+      <button id="msgVoltar" class="hidden">←</button>
+      <strong id="msgTitulo">Mensagens</strong>
+      <button id="msgFechar">✕</button>
+    </div>
+    <div class="msg-lista" id="msgLista"></div>
+    <div class="thread hidden" id="msgThread"></div>
+    <div class="msg-envio hidden" id="msgEnvio">
+      <input type="text" id="msgInput" maxlength="1000" placeholder="Responder ao cliente"
+             autocomplete="off" enterkeyhint="send" autocapitalize="sentences">
+      <button id="msgEnviar" aria-label="Enviar">&#10148;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+const CFG = window.MEGA_CONFIG || {};
+if(!CFG.SUPABASE_URL || CFG.SUPABASE_URL.indexOf('SEU-PROJETO') !== -1){
+  document.getElementById('loginErr').textContent = 'Abra config.js e preencha os dados do servidor.';
+}
+const db = window.supabase.createClient(CFG.SUPABASE_URL || 'https://x.supabase.co', CFG.SUPABASE_ANON_KEY || 'x');
+
+let pedidos = [];
+let som = true;
+let canal = null;
+
+/* ---------------- utilidades ---------------- */
+function money(v){ return 'R$ ' + (Number(v)||0).toFixed(2).replace('.',','); }
+function hora(ts){
+  return new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function telLink(t){ return 'https://wa.me/55' + String(t).replace(/\D/g,''); }
+
+/* bipe curto, sem depender de arquivo de áudio */
+let audioCtx = null;
+function bipar(){
+  if(!som) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.22].forEach(delay=>{
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'square'; osc.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + delay + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.18);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay); osc.stop(audioCtx.currentTime + delay + 0.2);
+    });
+  }catch(e){}
+}
+
+/* ---------------- login ---------------- */
+async function entrar(){
+  const btn = document.getElementById('entrarBtn');
+  const err = document.getElementById('loginErr');
+  err.textContent = '';
+  btn.disabled = true; btn.textContent = 'Entrando...';
+  const {error} = await db.auth.signInWithPassword({
+    email: document.getElementById('email').value.trim(),
+    password: document.getElementById('senha').value
+  });
+  btn.disabled = false; btn.textContent = 'Entrar';
+  if(error){ err.textContent = 'E-mail ou senha incorretos.'; return; }
+  abrirPainel();
+}
+document.getElementById('entrarBtn').addEventListener('click', entrar);
+document.getElementById('senha').addEventListener('keydown', e => { if(e.key === 'Enter') entrar(); });
+document.getElementById('sairBtn').addEventListener('click', async ()=>{
+  await db.auth.signOut();
+  location.reload();
+});
+document.getElementById('somBtn').addEventListener('click', (e)=>{
+  som = !som;
+  e.currentTarget.classList.toggle('on', som);
+  if(som) bipar();
+});
+
+
+/* ===================== MENSAGENS DOS CLIENTES =====================
+   O chat vive no cardápio, mas quem está no movimento fica nesta tela.
+   Então o aviso e a resposta também moram aqui. */
+let conversas = [];
+let threadAberta = null;
+let naoLidas = 0;
+
+const msgWrap = document.getElementById('msgWrap');
+
+function abrirMensagens(){
+  msgWrap.classList.add('open');
+  mostrarLista();
+}
+function fecharMensagens(){
+  msgWrap.classList.remove('open');
+  threadAberta = null;
+}
+document.getElementById('msgBtn').addEventListener('click', abrirMensagens);
+document.getElementById('msgFechar').addEventListener('click', fecharMensagens);
+document.getElementById('msgVoltar').addEventListener('click', mostrarLista);
+msgWrap.addEventListener('click', e => { if(e.target === msgWrap) fecharMensagens(); });
+
+async function mostrarLista(){
+  threadAberta = null;
+  document.getElementById('msgTitulo').textContent = 'Mensagens';
+  document.getElementById('msgVoltar').classList.add('hidden');
+  document.getElementById('msgLista').classList.remove('hidden');
+  document.getElementById('msgThread').classList.add('hidden');
+  document.getElementById('msgEnvio').classList.add('hidden');
+
+  const alvo = document.getElementById('msgLista');
+  alvo.innerHTML = '<div class="empty">Carregando...</div>';
+  const {data, error} = await db.from('conversas').select('*')
+    .order('ultima_em', {ascending:false}).limit(100);
+  if(error){
+    alvo.innerHTML = '<div class="empty">Não foi possível carregar: ' + esc(error.message) + '</div>';
+    return;
+  }
+  conversas = data || [];
+  alvo.innerHTML = conversas.length ? conversas.map(c =>
+    '<button class="conversa" data-id="' + esc(c.cliente_id) + '" data-nome="' + esc(c.nome_completo) + '">' +
+    '<div class="l1"><span class="nome">' + esc(c.nome_completo) +
+      (c.nao_lidas ? '<span class="nl">' + c.nao_lidas + '</span>' : '') + '</span>' +
+    '<span class="qdo">' + hora(c.ultima_em) + '</span></div>' +
+    '<div class="prev">' + esc(c.ultima_mensagem || '') + '</div></button>'
+  ).join('') : '<div class="empty">Nenhuma conversa ainda.</div>';
+}
+
+document.getElementById('msgLista').addEventListener('click', (e)=>{
+  const item = e.target.closest('.conversa');
+  if(item) abrirThread(item.dataset.id, item.dataset.nome);
+});
+
+async function abrirThread(clienteId, nome){
+  threadAberta = clienteId;
+  document.getElementById('msgTitulo').textContent = nome;
+  document.getElementById('msgVoltar').classList.remove('hidden');
+  document.getElementById('msgLista').classList.add('hidden');
+  document.getElementById('msgThread').classList.remove('hidden');
+  document.getElementById('msgEnvio').classList.remove('hidden');
+  await renderThread();
+  document.getElementById('msgInput').focus();
+}
+
+async function renderThread(){
+  if(!threadAberta) return;
+  const corpo = document.getElementById('msgThread');
+  const {data} = await db.from('mensagens').select('*')
+    .eq('cliente_id', threadAberta).order('criado_em', {ascending:true}).limit(200);
+  const msgs = data || [];
+  corpo.innerHTML = msgs.map(m =>
+    '<div class="bolha ' + m.autor + '">' + esc(m.texto) +
+    '<span class="qdo">' + hora(m.criado_em) + '</span></div>').join('');
+  corpo.scrollTop = corpo.scrollHeight;
+
+  const pendentes = msgs.filter(m => m.autor === 'cliente' && !m.lida).map(m => m.id);
+  if(pendentes.length){
+    await db.from('mensagens').update({lida:true}).in('id', pendentes);
+    contarNaoLidas();
+  }
+}
+
+async function responder(){
+  const input = document.getElementById('msgInput');
+  const texto = input.value.trim();
+  if(!texto || !threadAberta) return;
+  input.value = '';
+  const {error} = await db.from('mensagens')
+    .insert({cliente_id: threadAberta, autor:'loja', texto: texto});
+  if(error){
+    alert(/policy|permission|denied/i.test(error.message)
+      ? 'Seu usuário não está na tabela equipe do banco.'
+      : 'Não foi possível responder: ' + error.message);
+    input.value = texto;
+    return;
+  }
+  renderThread();
+}
+document.getElementById('msgEnviar').addEventListener('click', responder);
+document.getElementById('msgInput').addEventListener('keydown', e => { if(e.key === 'Enter') responder(); });
+
+async function contarNaoLidas(){
+  const {count} = await db.from('mensagens')
+    .select('id', {count:'exact', head:true})
+    .eq('autor','cliente').eq('lida', false);
+  naoLidas = count || 0;
+  const badge = document.getElementById('msgBadge');
+  badge.textContent = naoLidas;
+  badge.classList.toggle('hidden', naoLidas === 0);
+  document.getElementById('msgBtn').classList.toggle('on', naoLidas > 0);
+}
+
+function ouvirMensagens(){
+  db.channel('mensagens-painel')
+    .on('postgres_changes', {event:'INSERT', schema:'public', table:'mensagens'}, (payload)=>{
+      if(payload.new.autor !== 'cliente') return;
+      bipar();
+      document.title = '💬 Mensagem nova — Mega Pizza';
+      setTimeout(()=>{ document.title = 'Painel de pedidos — Mega Pizza'; }, 8000);
+      contarNaoLidas();
+      if(threadAberta === payload.new.cliente_id) renderThread();
+      else if(msgWrap.classList.contains('open')) mostrarLista();
+    })
+    .subscribe();
+}
+
+/* ---------------- carregar e ouvir ---------------- */
+async function abrirPainel(){
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('painelView').classList.remove('hidden');
+  await carregar();
+  ouvir();
+  contarNaoLidas();
+  ouvirMensagens();
+  setInterval(contarNaoLidas, 30000);
+}
+
+async function carregar(){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  // tudo de hoje + qualquer pedido em aberto que tenha virado a noite
+  const {data, error} = await db.from('pedidos')
+    .select('*')
+    .or('criado_em.gte.' + hoje.toISOString() +
+        ',status.in.(aguardando_pagamento,novo,aceito,preparando,pronto,saiu)')
+    .order('criado_em', {ascending:false});
+  if(error){ console.error(error); return; }
+  pedidos = data || [];
+
+  /* o cadastro vem numa segunda consulta: pedidos.cliente_id aponta para
+     o usuário, não para a tabela clientes, então não dá para juntar as
+     duas direto */
+  const ids = [...new Set(pedidos.map(p => p.cliente_id).filter(Boolean))];
+  if(ids.length){
+    const {data: cads} = await db.from('clientes').select('id,nome_completo,email').in('id', ids);
+    const porId = {};
+    (cads || []).forEach(c => { porId[c.id] = c; });
+    pedidos.forEach(p => { p.cadastro = porId[p.cliente_id] || null; });
+  }
+  render();
+}
+
+function ouvir(){
+  canal = db.channel('pedidos-painel')
+    .on('postgres_changes', {event:'*', schema:'public', table:'pedidos'}, (payload)=>{
+      const novo = payload.new;
+      if(payload.eventType === 'INSERT'){
+        pedidos.unshift(novo);
+        bipar();
+        document.title = '🔔 Pedido #' + novo.numero + ' — Mega Pizza';
+        setTimeout(()=>{ document.title = 'Painel de pedidos — Mega Pizza'; }, 8000);
+      } else if(payload.eventType === 'UPDATE'){
+        const i = pedidos.findIndex(p => p.id === novo.id);
+        if(i >= 0) pedidos[i] = novo; else pedidos.unshift(novo);
+      }
+      render();
+    })
+    .subscribe((st)=>{
+      const el = document.getElementById('live');
+      const ok = st === 'SUBSCRIBED';
+      el.classList.toggle('off', !ok);
+      document.getElementById('liveTxt').textContent = ok ? 'ao vivo' : 'sem conexão';
+    });
+}
+
+
+/* ===================== IMPRESSÃO PELO NAVEGADOR =====================
+   Caminho que não depende de nada instalado: abre a comanda formatada
+   para bobina de 80 mm e manda para a impressora que o computador já
+   conhece — a Epson entre elas. Serve de reforço e de emergência quando
+   o agente automático estiver fora do ar. */
+function papelDaComanda(p){
+  const dinheiro = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+  const quando = new Date(p.criado_em).toLocaleString('pt-BR',
+    {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+  const onde = p.tipo === 'mesa' ? 'MESA ' + (p.mesa || '?')
+             : p.tipo === 'entrega' ? 'ENTREGA' : 'RETIRADA NA LOJA';
+  const forma = {pix:'PIX', dinheiro:'DINHEIRO', cartao_entrega:'CARTAO NA ENTREGA',
+                 na_mesa:'ACERTA NO CAIXA'}[p.pagamento] || p.pagamento || '';
+
+  const itens = (p.itens || []).map(i =>
+    '<div class="li"><span>' + i.qty + 'x ' + esc(i.name) + '</span>' +
+    '<span>' + dinheiro(i.unitPrice * i.qty) + '</span></div>' +
+    (i.variantLabel ? '<div class="sub">' + esc(i.variantLabel) + '</div>' : '')
+  ).join('');
+
+  const endereco = (p.tipo === 'entrega')
+    ? '<div class="bloco">' + esc(p.rua || '') + ', ' + esc(p.numero_endereco || '') +
+      (p.complemento ? '<br>' + esc(p.complemento) : '') +
+      '<br>' + esc(p.bairro || '') +
+      (p.referencia ? '<br>Ref: ' + esc(p.referencia) : '') + '</div>'
+    : '';
+
+  const valores =
+    '<div class="linha"></div>' +
+    '<div class="li"><span>SUBTOTAL</span><span>' + dinheiro(p.subtotal) + '</span></div>' +
+    (Number(p.taxa_entrega) > 0
+      ? '<div class="li"><span>ENTREGA</span><span>' + dinheiro(p.taxa_entrega) + '</span></div>' : '') +
+    '<div class="li total"><span>TOTAL</span><span>' + dinheiro(p.total) + '</span></div>' +
+    '<div class="linha"></div>' +
+    '<div class="bloco">PAGAMENTO: ' + esc(forma) +
+    (p.troco_para ? '<br><b>TROCO PARA ' + dinheiro(p.troco_para) + '</b>' : '') + '</div>';
+
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">' +
+  '<title>Pedido ' + p.numero + '</title><style>' +
+  '@page{size:80mm auto;margin:3mm;}' +
+  'body{width:74mm;margin:0;font-family:"Courier New",monospace;font-size:12px;' +
+    'line-height:1.35;color:#000;background:#fff;}' +
+  '.centro{text-align:center;}' +
+  '.loja{font-size:16px;font-weight:bold;}' +
+  '.num{font-size:26px;font-weight:bold;margin:4px 0;}' +
+  '.tipo{font-size:14px;font-weight:bold;margin-bottom:4px;}' +
+  '.linha{border-top:1px dashed #000;margin:7px 0;}' +
+  '.li{display:flex;justify-content:space-between;gap:8px;font-weight:bold;}' +
+  '.li.total{font-size:17px;margin-top:5px;}' +
+  '.sub{padding-left:12px;font-weight:normal;}' +
+  '.bloco{margin:5px 0;}' +
+  '.obs{border:1px solid #000;padding:4px 6px;margin-top:6px;font-weight:bold;}' +
+  '.grande{font-size:15px;}' +
+  '</style></head><body>' +
+  '<div class="centro"><div class="loja">' + esc('MEGA PIZZA') + '</div>' +
+  '<div class="num">#' + p.numero + '</div>' +
+  '<div class="tipo">' + esc(onde) + '</div>' +
+  '<div>' + quando + '</div></div>' +
+  '<div class="linha"></div>' +
+  '<div class="bloco"><b>' + esc(p.cliente_nome || '') + '</b><br>' +
+  esc(p.cliente_telefone || '') + '</div>' + endereco + '<div class="linha"></div>' +
+  '<div>' + itens + '</div>' +
+  valores +
+  (p.observacao ? '<div class="obs">OBS: ' + esc(p.observacao) + '</div>' : '') +
+  '<div class="centro" style="margin-top:10px;">.</div>' +
+  '</body></html>';
+}
+
+function imprimirNoPapel(p){
+  const janela = window.open('', '_blank', 'width=380,height=640');
+  if(!janela){
+    alert('O navegador bloqueou a janela de impressão.\n\n' +
+          'Libere as janelas pop-up para este site e tente de novo.');
+    return;
+  }
+  janela.document.write(papelDaComanda(p));
+  janela.document.close();
+  janela.focus();
+  /* espera o desenho terminar antes de chamar a impressora */
+  setTimeout(()=>{ janela.print(); }, 350);
+}
+
+/* ---------------- ações ---------------- */
+async function mudarStatus(id, status, motivo){
+  const patch = {status:status};
+  if(motivo) patch.motivo_recusa = motivo;
+  const {error} = await db.from('pedidos').update(patch).eq('id', id);
+  if(error) alert('Não foi possível atualizar: ' + error.message);
+}
+async function reimprimir(id){
+  const {error} = await db.from('pedidos')
+    .update({impresso_caixa:false, impresso_cozinha:false}).eq('id', id);
+  if(error) alert('Não foi possível reenviar para a impressora.');
+}
+
+/* confirma o recebimento do Pix: o pedido é liberado na mesma hora e
+   entra na fila da impressora */
+window.liberarPix = async function(id){
+  const {error} = await db.rpc('confirmar_pagamento', {p_id: id});
+  if(error) alert('Não foi possível liberar: ' + error.message);
+};
+
+window.acao = function(id, status){
+  if(status === 'cancelado'){
+    const motivo = prompt('Motivo da recusa (o cliente vê que foi cancelado):', 'Fora da área de entrega');
+    if(motivo === null) return;
+    mudarStatus(id, status, motivo);
+    return;
+  }
+  mudarStatus(id, status);
+};
+window.reenviarImpressao = reimprimir;
+
+/* ---------------- desenho ---------------- */
+const PROXIMO = {
+  novo:      [{label:'Aceitar', status:'aceito', cls:'btn-green'}, {label:'Recusar', status:'cancelado', cls:'btn-ghost'}],
+  aceito:    [{label:'Pôr no forno', status:'preparando', cls:'btn-primary'}],
+  preparando:[{label:'Marcar pronto', status:'pronto', cls:'btn-primary'}],
+  pronto:    [{label:'Saiu para entrega', status:'saiu', cls:'btn-primary'}],
+  saiu:      [{label:'Entregue', status:'entregue', cls:'btn-green'}]
+};
+
+function cardHtml(p){
+  const itens = (p.itens || []).map(i =>
+    '<div><span class="qtd">' + i.qty + 'x</span> ' + esc(i.name) +
+    (i.variantLabel ? ' <span class="var">(' + esc(i.variantLabel) + ')</span>' : '') + '</div>'
+  ).join('');
+
+  const endereco = p.tipo === 'entrega'
+    ? '<div class="p-end">' + esc(p.rua) + ', ' + esc(p.numero_endereco) +
+      (p.complemento ? ' — ' + esc(p.complemento) : '') + '<br>' + esc(p.bairro) +
+      (p.referencia ? '<br>Ref: ' + esc(p.referencia) : '') + '</div>'
+    : '';
+
+  const formaLabel = {pix:'Pix', dinheiro:'Dinheiro', cartao_entrega:'Cartão na entrega',
+                      na_mesa:'Acerta no caixa'}[p.pagamento] || p.pagamento;
+  // pedido de retirada pula a etapa "saiu para entrega"
+  // pedido de mesa e de retirada não passam por "saiu para entrega"
+  if(p.status === 'aguardando_pagamento'){
+    PROXIMO.aguardando_pagamento = [];
+  }
+  const proximos = (p.status === 'pronto' && p.tipo !== 'entrega')
+    ? [{label: p.tipo === 'mesa' ? 'Servido na mesa' : 'Cliente retirou',
+        status:'entregue', cls:'btn-green'}]
+    : (PROXIMO[p.status] || []);
+  const acoes = proximos.map(a =>
+    '<button class="btn ' + a.cls + '" onclick="acao(\'' + p.id + '\',\'' + a.status + '\')">' + a.label + '</button>'
+  ).join('');
+
+  return '<div class="pedido' + (p.status === 'novo' ? ' novo' : '') + '">' +
+    '<div class="p-top"><div class="p-num">#' + p.numero + '</div>' +
+      '<div class="p-hora">' + hora(p.criado_em) + '</div></div>' +
+    '<div class="p-cliente">' + esc(p.cliente_nome) + '</div>' +
+    '<a class="p-tel" href="' + telLink(p.cliente_telefone) + '" target="_blank" rel="noopener" ' +
+      'style="color:var(--text-dim);">' + esc(p.cliente_telefone) + '</a><br>' +
+    (p.cadastro && p.cadastro.email ? '<div class="p-tel">' + esc(p.cadastro.email) + '</div>' : '') +
+    '<span class="tag ' + p.tipo + '">' +
+      (p.tipo === 'entrega' ? 'Entrega' : p.tipo === 'mesa' ? 'Mesa ' + esc(p.mesa) : 'Retirada') +
+    '</span>' +
+    endereco +
+    '<div class="p-itens">' + itens + '</div>' +
+    (p.observacao ? '<div class="p-obs">' + esc(p.observacao) + '</div>' : '') +
+    '<div class="p-pag"><div><div class="forma">' + formaLabel +
+      (p.taxa_entrega > 0 ? ' · entrega ' + money(p.taxa_entrega) : '') + '</div>' +
+      (p.troco_para ? '<div class="troco">Troco para ' + money(p.troco_para) + '</div>' : '') +
+      '</div><div class="p-total">' + money(p.total) + '</div></div>' +
+    (p.status === 'aguardando_pagamento'
+      ? '<div class="p-acoes">' +
+        '<button class="btn btn-green" onclick="liberarPix(\'' + p.id + '\')">Recebi o Pix, liberar</button>' +
+        '<button class="btn btn-ghost" onclick="acao(\'' + p.id + '\',\'cancelado\')">Cancelar</button></div>' +
+        (p.cliente_avisou ? '<div class="p-print" style="color:var(--gold);">💬 o cliente avisou que pagou</div>' : '')
+      : '<div class="p-acoes">' + acoes + '</div>') +
+    '<div class="p-print">' + (p.impresso_caixa ? '🖨 impresso' : '⏳ aguardando impressora') +
+      ' · <button onclick="reenviarImpressao(\'' + p.id + '\')">reenviar ao agente</button>' +
+      ' · <button data-papel="' + p.id + '">imprimir agora</button></div>' +
+  '</div>';
+}
+
+function render(){
+  const grupos = {
+    pix:     pedidos.filter(p => p.status === 'aguardando_pagamento'),
+    novos:   pedidos.filter(p => p.status === 'novo'),
+    preparo: pedidos.filter(p => p.status === 'aceito' || p.status === 'preparando'),
+    rua:     pedidos.filter(p => p.status === 'pronto' || p.status === 'saiu'),
+    fim:     pedidos.filter(p => p.status === 'entregue' || p.status === 'cancelado')
+  };
+  const vazio = {
+    pix:'Nenhum Pix pendente.',
+    novos:'Nenhum pedido novo agora.', preparo:'Nada no forno.',
+    rua:'Nada pronto ou na rua.', fim:'Nenhum pedido fechado hoje.'
+  };
+  const alvo = {pix:'colPix', novos:'colNovos', preparo:'colPreparo', rua:'colRua', fim:'colFim'};
+  const contador = {pix:'cPix', novos:'cNovos', preparo:'cPreparo', rua:'cRua', fim:'cFim'};
+
+  Object.keys(grupos).forEach(k=>{
+    const lista = grupos[k];
+    document.getElementById(contador[k]).textContent = lista.length;
+    document.getElementById(alvo[k]).innerHTML = lista.length
+      ? lista.map(cardHtml).join('')
+      : '<div class="empty">' + vazio[k] + '</div>';
+  });
+
+  const validos = pedidos.filter(p => p.status !== 'cancelado');
+  const fatura = validos.reduce((s,p) => s + Number(p.total), 0);
+  document.getElementById('stPedidos').textContent = validos.length;
+  document.getElementById('stFatura').textContent = money(fatura);
+  document.getElementById('stTicket').textContent = money(validos.length ? fatura / validos.length : 0);
+  document.getElementById('stEntregas').textContent =
+    validos.filter(p => p.tipo === 'entrega').length + '/' + validos.filter(p => p.tipo === 'retirada').length;
+}
+
+/* impressão direta pelo navegador, sem passar pelo agente */
+document.querySelector('.board').addEventListener('click', (e)=>{
+  const btn = e.target.closest('[data-papel]');
+  if(!btn) return;
+  const pedido = pedidos.find(p => p.id === btn.dataset.papel);
+  if(pedido) imprimirNoPapel(pedido);
+});
+
+/* filtros no celular */
+document.getElementById('chips').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === chip));
+  document.querySelectorAll('.col').forEach(c => c.classList.toggle('off', c.dataset.col !== chip.dataset.col));
+});
+
+/* já logado? entra direto */
+db.auth.getSession().then(({data})=>{ if(data.session) abrirPainel(); });
+
+})();
+</script>
+</body>
+</html>

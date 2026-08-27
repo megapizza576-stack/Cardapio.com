@@ -1,0 +1,14 @@
+{
+  "name": "mega-pizza-impressora",
+  "version": "1.0.0",
+  "description": "Agente que imprime os pedidos da Mega Pizza na impressora térmica Epson",
+  "main": "agente.js",
+  "scripts": {
+    "start": "node agente.js",
+    "testar": "node testar.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "node-thermal-printer": "^4.4.4"
+  }
+}

@@ -1,0 +1,13 @@
+# NUNCA envie este arquivo: ele tem a chave service_role, que dá acesso
+# total ao banco. Ele fica só no computador da pizzaria.
+impressora/config.json
+
+# Dependências instaladas pelo npm
+node_modules/
+impressora/node_modules/
+package-lock.json
+
+# Lixo de sistema
+.DS_Store
+Thumbs.db
+*.log

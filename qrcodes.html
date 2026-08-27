@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Codes das mesas — Mega Pizza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0b; --bg-soft:#111214; --card:#18191c; --card-border:rgba(255,255,255,.07);
+  --red:#c81d25; --red-bright:#e8433c; --gold:#e3b34e;
+  --text:#f4f0ea; --text-dim:#a8a49e; --text-faint:#726e69;
+  --font-display:"Fraunces",serif; --font-body:"Manrope",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;padding:28px 20px 60px;}
+.topo{max-width:760px;margin:0 auto 26px;}
+h1{font-family:var(--font-display);font-size:26px;font-weight:700;margin-bottom:5px;}
+h1 span{color:var(--red-bright);}
+.sub{color:var(--text-faint);font-size:13.5px;line-height:1.6;margin-bottom:20px;}
+.campos{display:grid;gap:12px;grid-template-columns:1fr 130px;align-items:end;}
+label{display:block;font-size:12px;color:var(--text-dim);font-weight:700;margin-bottom:6px;}
+input{width:100%;background:var(--bg-soft);border:1px solid var(--card-border);border-radius:10px;
+  padding:12px 14px;color:var(--text);font-size:14px;font-family:inherit;}
+input:focus{outline:none;border-color:var(--red-bright);}
+.acoes{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+button{border:none;border-radius:11px;padding:12px 18px;font-weight:700;font-size:14px;
+  font-family:inherit;cursor:pointer;}
+.b-vermelho{background:linear-gradient(135deg,var(--red-bright),var(--red));color:#fff;}
+.b-linha{background:transparent;border:1px solid var(--card-border);color:var(--text-dim);}
+.aviso{max-width:760px;margin:16px auto 0;font-size:12.5px;color:var(--gold);min-height:18px;}
+
+/* ---------- cartões ---------- */
+.folha{max-width:760px;margin:26px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.cartao{background:#fff;color:#111;border-radius:14px;padding:20px 16px;text-align:center;
+  page-break-inside:avoid;break-inside:avoid;}
+.cartao .marca{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--red);
+  letter-spacing:.02em;}
+.cartao .mesa{font-family:var(--font-display);font-size:40px;font-weight:700;line-height:1;
+  margin:2px 0 12px;}
+.cartao .mesa small{display:block;font-family:var(--font-body);font-size:11px;font-weight:800;
+  letter-spacing:.16em;color:#777;margin-bottom:1px;}
+.cartao .qr{line-height:0;}
+.cartao .qr svg{width:100%;max-width:190px;height:auto;}
+.cartao .como{font-size:11.5px;color:#555;line-height:1.5;margin-top:12px;}
+.cartao .como b{color:#111;}
+.cartao .url{font-size:9px;color:#999;margin-top:7px;word-break:break-all;}
+
+@media (max-width:620px){ .folha{grid-template-columns:1fr;} .campos{grid-template-columns:1fr;} }
+
+@media print{
+  body{background:#fff;padding:0;}
+  .topo,.aviso{display:none;}
+  .folha{max-width:none;margin:0;gap:10mm;padding:10mm;}
+  .cartao{border:1px dashed #bbb;border-radius:0;padding:12mm 6mm;}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+
+<div class="topo">
+  <h1>QR Codes das <span>mesas</span></h1>
+  <p class="sub">
+    Cada código abre o cardápio já sabendo em que mesa a pessoa está sentada.
+    O pedido cai no painel marcado como <b>MESA 3</b>, e sai assim no papel da cozinha.
+  </p>
+
+  <div class="campos">
+    <div>
+      <label for="url">Endereço do seu cardápio</label>
+      <input type="text" id="url" placeholder="https://seu-usuario.github.io/mega-pizza/">
+    </div>
+    <div>
+      <label for="qtd">Quantas mesas</label>
+      <input type="number" id="qtd" value="6" min="1" max="60">
+    </div>
+  </div>
+
+  <div class="acoes">
+    <button class="b-vermelho" id="gerar">Gerar QR Codes</button>
+    <button class="b-linha" id="imprimir">Imprimir</button>
+  </div>
+</div>
+
+<div class="aviso" id="aviso"></div>
+<div class="folha" id="folha"></div>
+
+<script>
+(function(){
+"use strict";
+
+const campoUrl = document.getElementById('url');
+const campoQtd = document.getElementById('qtd');
+const folha = document.getElementById('folha');
+const aviso = document.getElementById('aviso');
+
+/* Se esta página estiver hospedada junto do cardápio, o endereço já vem
+   preenchido — é o caso normal depois de subir para o GitHub Pages. */
+if(location.protocol.indexOf('http') === 0){
+  campoUrl.value = location.href.replace(/qrcodes\.html.*$/, '');
+}
+
+function enderecoBase(){
+  let u = campoUrl.value.trim();
+  if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u.split('?')[0].split('#')[0];
+}
+
+function gerar(){
+  const base = enderecoBase();
+  const qtd = Math.max(1, Math.min(60, Number(campoQtd.value) || 6));
+  aviso.textContent = '';
+  folha.innerHTML = '';
+
+  if(!base){
+    aviso.textContent = 'Digite o endereço do cardápio para gerar os códigos.';
+    return;
+  }
+  if(!window.qrcode){
+    aviso.textContent = 'A biblioteca do QR não carregou. Confira a internet e recarregue a página.';
+    return;
+  }
+  if(base.indexOf('seu-usuario') !== -1){
+    aviso.textContent = 'Esse ainda é o endereço de exemplo. Troque pelo endereço real do seu site, ' +
+      'senão os códigos vão apontar para uma página que não existe.';
+  }
+
+  for(let n = 1; n <= qtd; n++){
+    const destino = base + (base.indexOf('?') === -1 ? '?' : '&') + 'mesa=' + n;
+
+    const qr = window.qrcode(0, 'M');
+    qr.addData(destino);
+    qr.make();
+
+    const cartao = document.createElement('div');
+    cartao.className = 'cartao';
+    cartao.innerHTML =
+      '<div class="marca">MEGA PIZZA</div>' +
+      '<div class="mesa"><small>MESA</small>' + n + '</div>' +
+      '<div class="qr">' + qr.createSvgTag({cellSize:4, margin:0}) + '</div>' +
+      '<div class="como">Aponte a câmera do celular para o código<br>' +
+        'e faça seu pedido <b>direto da mesa</b>.</div>' +
+      '<div class="url">' + destino.replace(/[<>&]/g, '') + '</div>';
+    folha.appendChild(cartao);
+  }
+}
+
+document.getElementById('gerar').addEventListener('click', gerar);
+document.getElementById('imprimir').addEventListener('click', ()=>{
+  if(!folha.children.length) gerar();
+  if(folha.children.length) window.print();
+});
+campoUrl.addEventListener('keydown', e => { if(e.key === 'Enter') gerar(); });
+
+gerar();
+
+})();
+</script>
+</body>
+</html>
