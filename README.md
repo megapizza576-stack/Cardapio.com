@@ -9,6 +9,10 @@ Cliente (index.html) ──┐
 Pizzaria (painel.html) ┘
 ```
 
+> **Instalando pela primeira vez?** Siga o
+> [COMECE-AQUI.md](COMECE-AQUI.md): do zero até receber pedido de verdade,
+> na ordem certa, em uns 30 minutos.
+
 ## O que tem aqui
 
 | Caminho | O que é |
@@ -33,7 +37,8 @@ Pizzaria (painel.html) ┘
 | `supabase/v12-desempenho.sql` | Décima segunda: índices, medição de uso e arquivamento |
 | `supabase/bairros.sql` | Só os bairros e as taxas de entrega, para ajustar quando quiser |
 | `impressora/` | Agente que imprime na Epson, com `npm run testar` para diagnosticar |
-| [`INSTALACAO.md`](INSTALACAO.md) | Passo a passo completo, do banco até a impressora |
+| [`COMECE-AQUI.md`](COMECE-AQUI.md) | **Comece por aqui:** GitHub + Supabase, do zero ao ar |
+| [`INSTALACAO.md`](INSTALACAO.md) | Passo a passo detalhado e o que fazer quando algo falha |
 | [`ARQUITETURA.md`](ARQUITETURA.md) | O desenho do sistema e o que já existe de cada parte |
 
 ## Publicar no GitHub Pages

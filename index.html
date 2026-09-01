@@ -869,6 +869,7 @@ select.co-input{appearance:none;background-image:linear-gradient(45deg,transpare
         <div class="admin-tab-panel hidden" data-panel="produtos">
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-ghost btn-sm" data-novo="pizzas">+ Pizza</button>
+            <button class="btn btn-ghost btn-sm" data-novo="combos">+ Combo</button>
             <button class="btn btn-ghost btn-sm" data-novo="bebidas">+ Bebida</button>
             <button class="btn btn-ghost btn-sm" data-novo="porcoes">+ Porção</button>
             <button class="btn btn-ghost btn-sm" data-novo="acrescimos">+ Acréscimo</button>
@@ -1198,14 +1199,15 @@ const DEFAULT_SIZE_PRICES = {P:40, M:50, G:60, GG:75};
 const CATEGORIES = [
   {id:'todos', label:'Todos'},
   {id:'pizzas', label:'Pizzas'},
+  {id:'combos', label:'Combos'},
   {id:'doces', label:'Doces'},
   {id:'bebidas', label:'Bebidas'},
   {id:'adicionais', label:'Adicionais'},
   {id:'porcoes', label:'Porções'},
   {id:'acrescimos', label:'Acréscimos'}
 ];
-const CAT_ICON = {pizzas:'🍕', doces:'🍫', bebidas:'🥤', adicionais:'🧀', porcoes:'🍟', acrescimos:'➕'};
-const CAT_LABEL = {pizzas:'Pizza', doces:'Doce', bebidas:'Bebida', adicionais:'Adicional', porcoes:'Porção', acrescimos:'Acréscimo'};
+const CAT_ICON = {pizzas:'🍕', combos:'🔥', doces:'🍫', bebidas:'🥤', adicionais:'🧀', porcoes:'🍟', acrescimos:'➕'};
+const CAT_LABEL = {pizzas:'Pizza', combos:'Combo', doces:'Doce', bebidas:'Bebida', adicionais:'Adicional', porcoes:'Porção', acrescimos:'Acréscimo'};
 
 function pizza(id,name,desc){
   return {id, category:'pizzas', name, description:desc, image:'', pricingType:'sizes',
@@ -1256,6 +1258,32 @@ function defaultState(){
       pizza('mussarela','MUSSARELA','Tomate, Molho, Mussarela e Orégano ou Manjericão.'),
 
       {id:'chocolate', category:'doces', name:'CHOCOLATE', description:'Chocolate Preto ou Branco', image:'', pricingType:'single', price:45},
+
+      /* Combos: cada um vale em G ou GG. A pizza é sempre a de 8 pedaços. */
+      {id:'combo-1', category:'combos', name:'COMBO 1',
+        description:'1 pizza grande de 8 pedaços + 1 Coca 1,5 L + 1 suco 1 L + 1 borda à sua escolha.',
+        image:'', pricingType:'options',
+        options:[{label:'G',price:90},{label:'GG',price:105}]},
+      {id:'combo-2', category:'combos', name:'COMBO 2',
+        description:'1 pizza grande de 8 pedaços + 1 Coca 1,5 L + 1 porção de batata frita + borda de catupiry.',
+        image:'', pricingType:'options',
+        options:[{label:'G',price:90},{label:'GG',price:105}]},
+      {id:'combo-3', category:'combos', name:'COMBO 3',
+        description:'1 pizza grande de 8 pedaços + 1 Coca 1,5 L + 1 porção de frango a passarinho + borda de catupiry.',
+        image:'', pricingType:'options',
+        options:[{label:'G',price:100},{label:'GG',price:110}]},
+      {id:'combo-4', category:'combos', name:'COMBO 4',
+        description:'1 pizza grande de 8 pedaços + 1 Coca 1,5 L + 1 pizza de 4 pedaços de chocolate.',
+        image:'', pricingType:'options',
+        options:[{label:'G',price:100},{label:'GG',price:115}]},
+      {id:'combo-5', category:'combos', name:'COMBO 5',
+        description:'1 pizza grande de 8 pedaços + 1 Coca 1,5 L + 2 cervejas lata + 1 borda à sua escolha.',
+        image:'', pricingType:'options',
+        options:[{label:'G',price:95},{label:'GG',price:110}]},
+      {id:'combo-6', category:'combos', name:'COMBO 6',
+        description:'1 pizza grande de 8 pedaços + 1 Coca 1,5 L + 1 porção de frango 600 g in natura + 1 porção de batata 500 g in natura.',
+        image:'', pricingType:'options',
+        options:[{label:'G',price:110},{label:'GG',price:125}]},
 
       {id:'coca-cola', category:'bebidas', name:'COCA-COLA', description:'Escolha o tamanho.',
         image:'', pricingType:'options',
@@ -1366,6 +1394,14 @@ function completarCardapio(st){
   ['pixChave','pixNome','pixCidade','mesas'].forEach(k => { if(!st[k]) st[k] = base[k]; });
 
   st.migracoes = Array.isArray(st.migracoes) ? st.migracoes : [];
+
+  if(st.migracoes.indexOf('combos-v1') === -1){
+    const novos = defaultState().products.filter(p =>
+      p.category === 'combos' && !st.products.some(x => x.id === p.id));
+    const ultimaPizza = st.products.map(x => x.category).lastIndexOf('pizzas');
+    st.products.splice(ultimaPizza >= 0 ? ultimaPizza + 1 : st.products.length, 0, ...novos);
+    st.migracoes.push('combos-v1');
+  }
   if(st.migracoes.indexOf('bebidas-v1') === -1){
     const novos = defaultState().products.filter(p =>
       p.category === 'bebidas' && !st.products.some(x => x.id === p.id));
@@ -2008,6 +2044,8 @@ function resizeAndCompressImage(file, maxDim, quality){
 const MOLDE_NOVO = {
   pizzas:     {nome:'NOVA PIZZA',   tipo:'sizes',   desc:'Descreva os ingredientes.'},
   doces:      {nome:'NOVO DOCE',    tipo:'sizes',   desc:'Descreva o recheio.'},
+  combos:     {nome:'NOVO COMBO',   tipo:'options', desc:'Descreva o que vem no combo.',
+               options:[{label:'G',price:0},{label:'GG',price:0}]},
   bebidas:    {nome:'NOVA BEBIDA',  tipo:'options', desc:'Escolha o tamanho.',
                options:[{label:'1,5 L',price:0},{label:'2 L',price:0}]},
   porcoes:    {nome:'NOVA PORÇÃO',  tipo:'single',  desc:'Descreva a porção.'},
